@@ -13,11 +13,11 @@ import {
   timeout,
 } from "rxjs";
 
-import { NewActiveUser } from "@bytewarden/auth/common";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { AuthService } from "@bytewarden/common/auth/abstractions/auth.service";
 import { AvatarService } from "@bytewarden/common/auth/abstractions/avatar.service";
 import { AuthenticationStatus } from "@bytewarden/common/auth/enums/authentication-status";
+import { NewActiveUser } from "@bytewarden/common/auth/logout";
 import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
 import { ConfigService } from "@bytewarden/common/platform/abstractions/config/config.service";
 import { EnvironmentService } from "@bytewarden/common/platform/abstractions/environment.service";
@@ -59,6 +59,8 @@ export class AccountSwitcherService {
     private configService: ConfigService,
     authService: AuthService,
   ) {
+    // TODO: PM-44635 - Build from AccountSwitcherService.entries$ in @bytewarden/common/auth/account-switcher,
+    // which also owns the account limit.
     this.availableAccounts$ = combineLatest([
       accountService.accounts$,
       authService.authStatuses$,

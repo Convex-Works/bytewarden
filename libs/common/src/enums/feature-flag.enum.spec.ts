@@ -35,4 +35,12 @@ describe("getFeatureFlagValue", () => {
     const result = getFeatureFlagValue(serverConfig, testFlag);
     expect(result).toBe(expectedValue);
   });
+
+  it("keeps VFO1Foundation at its default even when the server enables it", () => {
+    const serverConfig = mock<ServerConfig>();
+    serverConfig.featureStates = { [FeatureFlag.VFO1Foundation]: true };
+
+    const result = getFeatureFlagValue(serverConfig, FeatureFlag.VFO1Foundation);
+    expect(result).toBe(false);
+  });
 });

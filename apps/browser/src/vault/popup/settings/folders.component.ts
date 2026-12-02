@@ -19,6 +19,7 @@ import {
   ItemModule,
   StatusLockupComponent,
   SvgComponent,
+  IconComponent,
 } from "@bytewarden/components";
 import { AddEditFolderDialogComponent, VaultFabComponent, Vfo1I18nPipe } from "@bytewarden/vault";
 
@@ -44,6 +45,7 @@ import { PopupPageComponent } from "../../../platform/popup/layout/popup-page.co
     Vfo1I18nPipe,
     SvgComponent,
     VaultFabComponent,
+    IconComponent,
   ],
 })
 export class FoldersComponent {

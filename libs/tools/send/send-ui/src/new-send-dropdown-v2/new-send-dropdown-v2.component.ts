@@ -5,8 +5,6 @@ import { map, of, switchMap } from "rxjs";
 import { PremiumBadgeComponent } from "@bytewarden/angular/billing/components/premium-badge";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { BillingAccountProfileStateService } from "@bytewarden/common/billing/abstractions";
-import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
-import { ConfigService } from "@bytewarden/common/platform/abstractions/config/config.service";
 import { SendType } from "@bytewarden/common/tools/send/types/send-type";
 import { PremiumUpgradePromptService } from "@bytewarden/common/vault/abstractions/premium-upgrade-prompt.service";
 import { ButtonModule, ButtonType, MenuModule } from "@bytewarden/components";
@@ -35,12 +33,6 @@ export class NewSendDropdownV2Component {
   private readonly accountService = inject(AccountService);
   private readonly sendPolicyService = inject(SendPolicyService);
   private readonly premiumUpgradePromptService = inject(PremiumUpgradePromptService);
-  private readonly configService = inject(ConfigService);
-
-  protected readonly btnTextAddCreateFeatureFlag = toSignal(
-    this.configService.getFeatureFlag$(FeatureFlag.PM32380_BtnTextAddCreate),
-    { initialValue: false },
-  );
 
   protected readonly allowedSendTypes = toSignal(this.sendPolicyService.allowedSendTypes$, {
     initialValue: [SendType.Text, SendType.File],

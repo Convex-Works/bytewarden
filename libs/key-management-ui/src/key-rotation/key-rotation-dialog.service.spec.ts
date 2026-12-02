@@ -3,10 +3,10 @@ import { mock, MockProxy } from "jest-mock-extended";
 import { of } from "rxjs";
 
 import {
-  LogoutService,
   UserDecryptionOptions,
   UserDecryptionOptionsServiceAbstraction,
 } from "@bytewarden/auth/common";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import { DeviceTrustServiceAbstraction } from "@bytewarden/common/key-management/device-trust/abstractions/device-trust.service.abstraction";
 import { MasterPasswordUnlockService } from "@bytewarden/common/key-management/master-password/abstractions/master-password-unlock.service";
 import { I18nService } from "@bytewarden/common/platform/abstractions/i18n.service";
@@ -100,7 +100,7 @@ describe("KeyRotationDialogService", () => {
         message: "accountEncryptionKeyRotated-used-i18n",
         timeout: 15000,
       });
-      expect(mockLogoutService.logout).toHaveBeenCalledWith(mockUserId);
+      expect(mockLogoutService.logout).toHaveBeenCalledWith(mockUserId, "userKeyRotation");
       expect(result).toBe(true);
     });
 
@@ -140,7 +140,7 @@ describe("KeyRotationDialogService", () => {
         message: "accountEncryptionKeyRotated-used-i18n",
         timeout: 15000,
       });
-      expect(mockLogoutService.logout).toHaveBeenCalledWith(mockUserId);
+      expect(mockLogoutService.logout).toHaveBeenCalledWith(mockUserId, "userKeyRotation");
       expect(result).toBe(true);
     });
 
@@ -176,7 +176,7 @@ describe("KeyRotationDialogService", () => {
         message: "accountEncryptionKeyRotated-used-i18n",
         timeout: 15000,
       });
-      expect(mockLogoutService.logout).toHaveBeenCalledWith(mockUserId);
+      expect(mockLogoutService.logout).toHaveBeenCalledWith(mockUserId, "userKeyRotation");
       expect(result).toBe(true);
     });
 

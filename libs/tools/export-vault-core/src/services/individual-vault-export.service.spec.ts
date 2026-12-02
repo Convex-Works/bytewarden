@@ -1,6 +1,7 @@
 import { SdkRandomNumberClient } from "@bitwarden/sdk-internal";
 import { mock, MockProxy } from "jest-mock-extended";
 import * as JSZip from "jszip";
+import * as papa from "papaparse";
 import { BehaviorSubject, of } from "rxjs";
 
 import { ApiService } from "@bytewarden/common/abstractions/api.service";
@@ -12,7 +13,7 @@ import { BuildTestObject, GetUniqueString } from "@bytewarden/common/spec";
 import { CipherId, emptyGuid, UserId } from "@bytewarden/common/types/guid";
 import { CipherService } from "@bytewarden/common/vault/abstractions/cipher.service";
 import { FolderService } from "@bytewarden/common/vault/abstractions/folder/folder.service.abstraction";
-import { CipherType } from "@bytewarden/common/vault/enums";
+import { CipherType, FieldType } from "@bytewarden/common/vault/enums";
 import { AttachmentData } from "@bytewarden/common/vault/models/data/attachment.data";
 import { CipherData } from "@bytewarden/common/vault/models/data/cipher.data";
 import { Attachment } from "@bytewarden/common/vault/models/domain/attachment";
@@ -22,6 +23,7 @@ import { Login } from "@bytewarden/common/vault/models/domain/login";
 import { AttachmentResponse } from "@bytewarden/common/vault/models/response/attachment.response";
 import { AttachmentView } from "@bytewarden/common/vault/models/view/attachment.view";
 import { CipherView } from "@bytewarden/common/vault/models/view/cipher.view";
+import { FieldView } from "@bytewarden/common/vault/models/view/field.view";
 import { FolderView } from "@bytewarden/common/vault/models/view/folder.view";
 import { LoginView } from "@bytewarden/common/vault/models/view/login.view";
 import {
@@ -252,6 +254,27 @@ describe("VaultExportService", () => {
     expectEqualCiphers(UserCipherDomains.slice(0, 1), exportedData.data);
   });
 
+  it("exports the sealed data of blob ciphers in encrypted json", async () => {
+    const sealedData = '{"format_version":1,"wrapped_cek":"2.a|b|c","envelope":"g1hH"}';
+    const blobCipher = generateCipherDomain(false);
+    blobCipher.name = undefined;
+    blobCipher.login = undefined;
+    blobCipher.data = sealedData;
+    blobCipher.key = new EncString("CIPHER_KEY");
+    cipherService.getAll.mockResolvedValue([blobCipher]);
+
+    const actual = (await exportService.getExport(
+      userId,
+      "encrypted_json",
+    )) as ExportedVaultAsString;
+
+    const [item] = JSON.parse(actual.data).items;
+    expect(item.data).toBe(sealedData);
+    expect(item.name).toBeUndefined();
+    expect(item.login).toBeUndefined();
+    expect(item.key).toBe("CIPHER_KEY");
+  });
+
   it("does not unencrypted export trashed user items", async () => {
     cipherService.getAllDecrypted.mockResolvedValue(UserCipherViews);
 
@@ -308,6 +331,24 @@ describe("VaultExportService", () => {
     const exportedData = actual as ExportedVaultAsString;
 
     expectEqualCiphers([UserCipherDomains[0], UserCipherDomains[1]], exportedData.data);
+  });
+
+  it("exports custom fields without a value as empty in csv exports", async () => {
+    const cipher = generateCipherView(false);
+    cipher.fields = [
+      BuildTestObject({ name: "Text", value: "value", type: FieldType.Text }, FieldView),
+      BuildTestObject({ name: "Empty", value: null, type: FieldType.Text }, FieldView),
+      BuildTestObject(
+        { name: "Linked", value: undefined, type: FieldType.Linked, linkedId: 100 },
+        FieldView,
+      ),
+    ];
+    cipherService.getAllDecrypted.mockResolvedValue([cipher]);
+
+    const actual = (await exportService.getExport(userId, "csv")) as ExportedVaultAsString;
+
+    const [row] = papa.parse<Record<string, string>>(actual.data, { header: true }).data;
+    expect(row.fields).toEqual("Text: value\nEmpty: \nLinked: ");
   });
 
   describe("zip export", () => {

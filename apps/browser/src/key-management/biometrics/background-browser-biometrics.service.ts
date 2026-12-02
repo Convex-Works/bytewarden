@@ -1,4 +1,5 @@
 import {
+  BiometricsStatus as SdkBiometricsStatus,
   ipcRequestAuthenticateBiometrics,
   ipcRequestGetBiometricsStatus,
   ipcRequestUnlockBiometrics,
@@ -11,6 +12,7 @@ import { VaultTimeoutSettingsService } from "@bytewarden/common/key-management/v
 import { ConfigService } from "@bytewarden/common/platform/abstractions/config/config.service";
 import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
 import { MessagingService } from "@bytewarden/common/platform/abstractions/messaging.service";
+import { PlatformUtilsService } from "@bytewarden/common/platform/abstractions/platform-utils.service";
 import { IpcService } from "@bytewarden/common/platform/ipc";
 import { Utils } from "@bytewarden/common/platform/misc/utils";
 import { UserId } from "@bytewarden/common/types/guid";
@@ -42,12 +44,25 @@ export class BackgroundBrowserBiometricsService extends BiometricsService {
     private messagingService: MessagingService,
     private vaultTimeoutSettingsService: () => VaultTimeoutSettingsService,
     private ipcService: () => IpcService,
+    private platformUtilsService: PlatformUtilsService,
   ) {
     super();
   }
 
+  /**
+   * Returns true to use SDK IPC, false to use native messaging.
+   * Safari always uses native messaging. It has no desktop IPC transport, and its Swift
+   * handler only supports native messaging commands.
+   */
+  private async useSdkIpc(): Promise<boolean> {
+    return (
+      !this.platformUtilsService.isSafari() &&
+      (await this.configService().getFeatureFlag(FeatureFlag.BiometricsSDKIPC))
+    );
+  }
+
   async authenticateWithBiometrics(): Promise<boolean> {
-    if (await this.configService().getFeatureFlag(FeatureFlag.BiometricsSDKIPC)) {
+    if (await this.useSdkIpc()) {
       try {
         return await ipcRequestAuthenticateBiometrics(
           this.ipcService().client,
@@ -78,7 +93,7 @@ export class BackgroundBrowserBiometricsService extends BiometricsService {
       return BiometricsStatus.NativeMessagingPermissionMissing;
     }
 
-    if (await this.configService().getFeatureFlag(FeatureFlag.BiometricsSDKIPC)) {
+    if (await this.useSdkIpc()) {
       return BiometricsStatus.Available;
     }
 
@@ -99,7 +114,7 @@ export class BackgroundBrowserBiometricsService extends BiometricsService {
   }
 
   async unlockWithBiometricsForUser(userId: UserId): Promise<UserKey | null> {
-    if (await this.configService().getFeatureFlag(FeatureFlag.BiometricsSDKIPC)) {
+    if (await this.useSdkIpc()) {
       // Handle SDK-based biometric unlock
       try {
         const response = await ipcRequestUnlockBiometrics(
@@ -170,13 +185,19 @@ export class BackgroundBrowserBiometricsService extends BiometricsService {
   }
 
   async getBiometricsStatusForUser(id: UserId): Promise<BiometricsStatus> {
-    if (await this.configService().getFeatureFlag(FeatureFlag.BiometricsSDKIPC)) {
+    if (await this.useSdkIpc()) {
       try {
         const status = await ipcRequestGetBiometricsStatus(
           this.ipcService().client,
           fromTsUserId(id),
           AbortSignal.timeout(this.BIOMETRICS_NO_INTERACTION_TIMEOUT),
         );
+        // The status comes from the desktop app, so "not enabled" means not enabled there.
+        // Mirrors the legacy translation in the desktop's BiometricMessageHandlerService.
+        if (status === SdkBiometricsStatus.NotEnabled) {
+          return BiometricsStatus.NotEnabledInConnectedDesktopApp;
+        }
+
         return toTsBiometricsStatus(status);
       } catch {
         return BiometricsStatus.DesktopDisconnected;

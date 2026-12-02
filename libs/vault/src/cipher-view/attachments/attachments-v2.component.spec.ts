@@ -10,6 +10,7 @@ import { I18nService } from "@bytewarden/common/platform/abstractions/i18n.servi
 import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
 import { CipherId, OrganizationId } from "@bytewarden/common/types/guid";
 import { CipherService } from "@bytewarden/common/vault/abstractions/cipher.service";
+import { CipherAuthorizationService } from "@bytewarden/common/vault/services/cipher-authorization.service";
 import { DIALOG_DATA, DialogRef } from "@bytewarden/components";
 
 import {
@@ -41,6 +42,7 @@ describe("AttachmentsV2Component", () => {
         { provide: AccountService, useValue: mock<AccountService>() },
         { provide: ApiService, useValue: mock<ApiService>() },
         { provide: OrganizationService, useValue: mock<OrganizationService>() },
+        { provide: CipherAuthorizationService, useValue: mock<CipherAuthorizationService>() },
         { provide: ConfigService, useValue: mock<ConfigService>() },
       ],
     }).compileComponents();

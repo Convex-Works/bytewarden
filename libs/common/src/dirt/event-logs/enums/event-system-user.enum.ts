@@ -6,4 +6,5 @@ export enum EventSystemUser {
   DomainVerification = 2,
   PublicApi = 3,
   BytewardenPortal = 5,
+  Pam = 6,
 }

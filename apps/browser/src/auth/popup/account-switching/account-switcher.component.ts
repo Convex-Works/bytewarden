@@ -4,10 +4,10 @@ import { Router } from "@angular/router";
 import { Observable, Subject, firstValueFrom, map, of, startWith, switchMap } from "rxjs";
 
 import { JslibModule } from "@bytewarden/angular/jslib.module";
-import { LogoutService } from "@bytewarden/auth/common";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { AuthService } from "@bytewarden/common/auth/abstractions/auth.service";
 import { AuthenticationStatus } from "@bytewarden/common/auth/enums/authentication-status";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import {
   VaultTimeoutAction,
   VaultTimeoutService,
@@ -147,7 +147,7 @@ export class AccountSwitcherComponent implements OnInit, OnDestroy {
     });
 
     if (confirmed) {
-      await this.logoutService.logout(userId);
+      await this.logoutService.logout(userId, "userInitiated");
       // navigate to root so redirect guard can properly route next active user or null user to correct page
       await this.router.navigate(["/"]);
     }

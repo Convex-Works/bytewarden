@@ -5,6 +5,7 @@ import { firstValueFrom } from "rxjs";
 import { JslibModule } from "@bytewarden/angular/jslib.module";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { getOptionalUserId } from "@bytewarden/common/auth/services/account.service";
+import { ErrorResponse } from "@bytewarden/common/models/response/error.response";
 import { I18nService } from "@bytewarden/common/platform/abstractions/i18n.service";
 import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
 import { CipherService } from "@bytewarden/common/vault/abstractions/cipher.service";
@@ -90,6 +91,11 @@ export class DeleteAttachmentComponent {
       this.onDeletionSuccess.emit();
     } catch (e) {
       this.logService.error(e);
+      this.toastService.showToast({
+        variant: "error",
+        message:
+          e instanceof ErrorResponse ? e.getSingleMessage() : this.i18nService.t("unexpectedError"),
+      });
     }
   };
 }

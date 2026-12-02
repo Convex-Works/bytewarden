@@ -2,6 +2,7 @@ import { IncomingMessage, OutgoingMessage } from "@bitwarden/sdk-internal";
 
 import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
 import { IpcMessage, isIpcMessage } from "@bytewarden/common/platform/ipc";
+import { urlOriginsMatch } from "@bytewarden/platform";
 
 import { BrowserApi } from "../../browser/browser-api";
 
@@ -31,6 +32,11 @@ export class WebIpcTransport {
 
       if (sender.tab?.id === undefined || sender.tab.id === chrome.tabs.TAB_ID_NONE) {
         // Ignore messages from non-tab sources
+        return;
+      }
+
+      if (sender.origin != null && urlOriginsMatch(BrowserApi.getRuntimeURL(""), sender.origin)) {
+        // Extension pages open in tabs (popouts) must use the foreground transport.
         return;
       }
 

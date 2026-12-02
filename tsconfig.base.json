@@ -35,6 +35,7 @@
       "@bytewarden/common/*": ["./libs/common/src/*"],
       "@bytewarden/components": ["./libs/components/src"],
       "@bytewarden/core-test-utils": ["./libs/core-test-utils/src/index.ts"],
+      "@bytewarden/desktop/*": ["./apps/desktop/src/*"],
       "@bytewarden/dirt-card": ["./libs/dirt/card/src"],
       "@bytewarden/generator-components": ["./libs/tools/generator/components/src"],
       "@bytewarden/generator-core": ["./libs/tools/generator/core/src"],

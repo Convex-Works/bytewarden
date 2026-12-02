@@ -27,7 +27,6 @@ import {
 
 import { JslibModule } from "@bytewarden/angular/jslib.module";
 import {
-  LogoutService,
   UserDecryptionOptions,
   UserDecryptionOptionsServiceAbstraction,
 } from "@bytewarden/auth/common";
@@ -38,6 +37,7 @@ import { AuthService } from "@bytewarden/common/auth/abstractions/auth.service";
 import { PasswordResetEnrollmentServiceAbstraction } from "@bytewarden/common/auth/abstractions/password-reset-enrollment.service.abstraction";
 import { SsoLoginServiceAbstraction } from "@bytewarden/common/auth/abstractions/sso-login.service.abstraction";
 import { AuthenticationStatus } from "@bytewarden/common/auth/enums/authentication-status";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import { ClientType } from "@bytewarden/common/enums";
 import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
 import { AccountCryptographicStateService } from "@bytewarden/common/key-management/account-cryptography/account-cryptographic-state.service";
@@ -214,7 +214,7 @@ export class LoginDecryptionOptionsComponent implements OnInit {
       message: this.i18nService.t("activeUserEmailNotFoundLoggingYouOut"),
     });
 
-    await this.logoutService.logout(this.activeAccountId);
+    await this.logoutService.logout(this.activeAccountId, "missingEmailError");
     // navigate to root so redirect guard can properly route next active user or null user to correct page
     await this.router.navigate(["/"]);
   }
@@ -343,14 +343,10 @@ export class LoginDecryptionOptionsComponent implements OnInit {
       !trustDevice,
     );
 
-    // An untrusted device must not share its unlock state with other clients, so turn both
-    // allow-sharing settings off.
+    // An untrusted device must not share its unlock state with other clients, so turn the
+    // desktop allow-sharing setting off. Web sharing is covered by unlockSharingDisabled.
     if (!trustDevice) {
       await this.sharedUnlockSettingsService.setAllowSharingUnlockStateWithDesktop(
-        false,
-        this.activeAccountId,
-      );
-      await this.sharedUnlockSettingsService.setAllowSharingUnlockStateWithWeb(
         false,
         this.activeAccountId,
       );
@@ -543,7 +539,7 @@ export class LoginDecryptionOptionsComponent implements OnInit {
 
     const userId = (await firstValueFrom(this.accountService.activeAccount$))?.id;
     if (confirmed) {
-      await this.logoutService.logout(userId);
+      await this.logoutService.logout(userId, "userInitiated");
       // navigate to root so redirect guard can properly route next active user or null user to correct page
       await this.router.navigate(["/"]);
     }
