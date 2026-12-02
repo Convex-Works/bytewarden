@@ -12,6 +12,12 @@ import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import { JslibModule } from "@bytewarden/angular/jslib.module";
 import { UserVerificationDialogComponent } from "@bytewarden/auth/angular";
 import {
+  DefaultVaultHealthReportService,
+  VaultHealthReportService,
+} from "@bytewarden/common/dirt/vault-health/services";
+import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
+import { CipherRiskService } from "@bytewarden/common/vault/abstractions/cipher-risk.service";
+import {
   DialogModule,
   AvatarModule,
   ButtonModule,
@@ -20,7 +26,8 @@ import {
   CalloutModule,
   LinkModule,
 } from "@bytewarden/components";
-import { KEEPER_SSO_TAB_MONITOR } from "@bytewarden/importer-ui";
+import { KEEPER_SSO_TAB_MONITOR, LASTPASS_IMPORT_PAGE_FOCUS } from "@bytewarden/importer-ui";
+import { safeProvider } from "@bytewarden/ui-common";
 
 import { AccountComponent } from "../auth/popup/account-switching/account.component";
 import { CurrentAccountComponent } from "../auth/popup/account-switching/current-account.component";
@@ -34,6 +41,7 @@ import { PopupHeaderComponent } from "../platform/popup/layout/popup-header.comp
 import { PopupPageComponent } from "../platform/popup/layout/popup-page.component";
 import { PopupTabNavigationComponent } from "../platform/popup/layout/popup-tab-navigation.component";
 import { BrowserKeeperSsoTabMonitor } from "../tools/popup/settings/import/browser-keeper-sso-tab-monitor";
+import { BrowserLastPassImportPageFocus } from "../tools/popup/settings/import/browser-lastpass-import-page-focus";
 
 import { AppRoutingModule } from "./app-routing.module";
 import { AppComponent } from "./app.component";
@@ -90,7 +98,13 @@ import "../platform/popup/locales";
     CurrencyPipe,
     DatePipe,
     { provide: KEEPER_SSO_TAB_MONITOR, useClass: BrowserKeeperSsoTabMonitor },
+    { provide: LASTPASS_IMPORT_PAGE_FOCUS, useClass: BrowserLastPassImportPageFocus },
     { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
+    safeProvider({
+      provide: VaultHealthReportService,
+      useClass: DefaultVaultHealthReportService,
+      deps: [CipherRiskService, LogService],
+    }),
   ],
   bootstrap: [AppComponent],
 })

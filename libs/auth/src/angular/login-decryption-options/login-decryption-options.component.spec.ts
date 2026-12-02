@@ -13,7 +13,7 @@ import { PureCrypto } from "@bitwarden/sdk-internal";
 import { mock, MockProxy } from "jest-mock-extended";
 import { BehaviorSubject, of } from "rxjs";
 
-import { LogoutService, UserDecryptionOptionsServiceAbstraction } from "@bytewarden/auth/common";
+import { UserDecryptionOptionsServiceAbstraction } from "@bytewarden/auth/common";
 import { ApiService } from "@bytewarden/common/abstractions/api.service";
 import { OrganizationApiServiceAbstraction } from "@bytewarden/common/admin-console/abstractions/organization/organization-api.service.abstraction";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
@@ -21,6 +21,7 @@ import { AuthService } from "@bytewarden/common/auth/abstractions/auth.service";
 import { PasswordResetEnrollmentServiceAbstraction } from "@bytewarden/common/auth/abstractions/password-reset-enrollment.service.abstraction";
 import { SsoLoginServiceAbstraction } from "@bytewarden/common/auth/abstractions/sso-login.service.abstraction";
 import { AuthenticationStatus } from "@bytewarden/common/auth/enums/authentication-status";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import { ClientType } from "@bytewarden/common/enums";
 import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
 import { DeviceTrustServiceAbstraction } from "@bytewarden/common/key-management/device-trust/abstractions/device-trust.service.abstraction";
@@ -437,10 +438,6 @@ describe("LoginDecryptionOptionsComponent", () => {
       expect(
         sharedUnlockSettingsService.setAllowSharingUnlockStateWithDesktop,
       ).toHaveBeenCalledWith(false, mockUserId);
-      expect(sharedUnlockSettingsService.setAllowSharingUnlockStateWithWeb).toHaveBeenCalledWith(
-        false,
-        mockUserId,
-      );
     });
 
     it("does not clear the allow-sharing settings when the user trusts the device", async () => {
@@ -459,7 +456,6 @@ describe("LoginDecryptionOptionsComponent", () => {
       expect(
         sharedUnlockSettingsService.setAllowSharingUnlockStateWithDesktop,
       ).not.toHaveBeenCalled();
-      expect(sharedUnlockSettingsService.setAllowSharingUnlockStateWithWeb).not.toHaveBeenCalled();
     });
 
     it("should use legacy registration when feature flag is disabled", async () => {
@@ -662,6 +658,38 @@ describe("LoginDecryptionOptionsComponent", () => {
       // expectation would also pass if nothing ever subscribed to the auth status.
       expect(authService.authStatusFor$).toHaveBeenCalledWith(mockUserId);
       expect(deviceTrustService.trustDevice).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("logout paths", () => {
+    it("logs out with missingEmailError when ngOnInit finds no email on the active account", async () => {
+      accountService.activeAccount$ = new BehaviorSubject({
+        id: mockUserId,
+        email: "",
+        name: "Test User",
+        emailVerified: false,
+        creationDate: new Date(),
+      });
+
+      await component.ngOnInit();
+
+      expect(logoutService.logout).toHaveBeenCalledWith(mockUserId, "missingEmailError");
+    });
+
+    it("logs out with userInitiated when the user confirms the logout dialog", async () => {
+      dialogService.openSimpleDialog.mockResolvedValue(true);
+
+      await component.logOut();
+
+      expect(logoutService.logout).toHaveBeenCalledWith(mockUserId, "userInitiated");
+    });
+
+    it("does not log out when the user cancels the logout dialog", async () => {
+      dialogService.openSimpleDialog.mockResolvedValue(false);
+
+      await component.logOut();
+
+      expect(logoutService.logout).not.toHaveBeenCalled();
     });
   });
 });

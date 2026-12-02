@@ -1,7 +1,7 @@
 import { firstValueFrom } from "rxjs";
 
-import { LogoutService } from "@bytewarden/auth/common";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import {
   VaultTimeoutAction,
   VaultTimeoutService,

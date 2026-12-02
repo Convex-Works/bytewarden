@@ -5,9 +5,13 @@ import { ConfigService } from "@bytewarden/common/platform/abstractions/config/c
 import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
 import { SdkService } from "@bytewarden/common/platform/abstractions/sdk/sdk.service";
 import { UserId } from "@bytewarden/common/types/guid";
+import { measured, PerfTrackGroup } from "@bytewarden/logging";
 
 import { KeyService } from "../../abstractions/key.service";
 import { UserAsymmetricKeysRegenerationService } from "../abstractions/user-asymmetric-key-regeneration.service";
+
+const PERF_TRACK_GROUP = PerfTrackGroup.Unlock;
+const PERF_TRACK = "Key Regeneration";
 
 export class DefaultUserAsymmetricKeysRegenerationService implements UserAsymmetricKeysRegenerationService {
   constructor(
@@ -17,6 +21,7 @@ export class DefaultUserAsymmetricKeysRegenerationService implements UserAsymmet
     private configService: ConfigService,
   ) {}
 
+  @measured(PERF_TRACK_GROUP, PERF_TRACK)
   async regenerateIfNeeded(userId: UserId): Promise<void> {
     try {
       const privateKeyRegenerationFlag = await this.configService.getFeatureFlag(

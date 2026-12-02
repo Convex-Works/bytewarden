@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, inject, Input, OnInit } from "@angular/core";
+import { Component, Input, OnInit } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { Router, RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -8,8 +8,6 @@ import { PremiumBadgeComponent } from "@bytewarden/angular/billing/components/pr
 import { JslibModule } from "@bytewarden/angular/jslib.module";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { BillingAccountProfileStateService } from "@bytewarden/common/billing/abstractions";
-import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
-import { ConfigService } from "@bytewarden/common/platform/abstractions/config/config.service";
 import { SendType } from "@bytewarden/common/tools/send/types/send-type";
 import { PremiumUpgradePromptService } from "@bytewarden/common/vault/abstractions/premium-upgrade-prompt.service";
 import { ButtonModule, ButtonType, IconModule, MenuModule } from "@bytewarden/components";
@@ -42,13 +40,6 @@ export class NewSendDropdownComponent implements OnInit {
   sendType = SendType;
 
   hasNoPremium = false;
-
-  private readonly configService = inject(ConfigService);
-
-  protected readonly btnTextAddCreateFeatureFlag = toSignal(
-    this.configService.getFeatureFlag$(FeatureFlag.PM32380_BtnTextAddCreate),
-    { initialValue: false },
-  );
 
   protected readonly allowedSendTypes = toSignal(this.sendPolicyService.allowedSendTypes$, {
     initialValue: [SendType.Text, SendType.File],

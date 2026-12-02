@@ -24,14 +24,16 @@ import { SendSdkApiService } from "./send-sdk-api.service";
  * `pm-30110-sdk-sends-api` feature flag.
  *
  * Methods whose return type is a wire-encrypted shape the SDK cannot produce (`getSend`,
- * `getSends`, `putSendRemovePassword`) always route to legacy. Mutations are flag-controlled;
+ * `getSends`, `putSendRemoveAuth`) always route to legacy. Mutations are flag-controlled;
  * the SDK service refetches the encrypted form via legacy after mutations to keep
  * `InternalSendService` coherent.
  *
  * A "cross-instance Send" is a Send hosted on a different Bytewarden server than the client is
  * signed in to — typically the CLI receiving a self-hosted or EU-cloud Send link. Callers signal
  * this by passing `apiUrl`; those calls always route to legacy regardless of the flag, since the
- * SDK client only targets its own configured environment.
+ * SDK client only targets its own configured environment. With the flag on, the CLI's receive
+ * command bypasses this service for cross-instance Sends and uses a receive-scoped SDK client
+ * (`SendReceiveClient`) pointed at the Send's server instead.
  */
 export class SendApiServiceSelector implements SendApiServiceAbstraction {
   private readonly service$: Observable<SendApiServiceAbstraction>;
@@ -91,8 +93,8 @@ export class SendApiServiceSelector implements SendApiServiceAbstraction {
     return (await this.getService()).delete(id);
   }
 
-  async removePassword(id: string): Promise<any> {
-    return (await this.getService()).removePassword(id);
+  async removeAuth(id: string): Promise<any> {
+    return (await this.getService()).removeAuth(id);
   }
 
   /**
@@ -124,12 +126,12 @@ export class SendApiServiceSelector implements SendApiServiceAbstraction {
   }
 
   /**
-   * Always routed to legacy. The selector's `removePassword` is the higher-level flow that
+   * Always routed to legacy. The selector's `removeAuth` is the higher-level flow that
    * also refreshes local state; this lower-level method returns a wire-encrypted
    * `SendResponse` the SDK cannot produce.
    */
-  async putSendRemovePassword(id: string): Promise<SendResponse> {
-    return this.sendApiService.putSendRemovePassword(id);
+  async putSendRemoveAuth(id: string): Promise<SendResponse> {
+    return this.sendApiService.putSendRemoveAuth(id);
   }
 
   async deleteSend(id: string): Promise<any> {

@@ -7,7 +7,9 @@ import { I18nService } from "@bytewarden/common/platform/abstractions/i18n.servi
 import { LogService as LogServiceAbstraction } from "@bytewarden/common/platform/abstractions/log.service";
 import { PlatformUtilsService } from "@bytewarden/common/platform/abstractions/platform-utils.service";
 import { SdkLoadService } from "@bytewarden/common/platform/abstractions/sdk/sdk-load.service";
+import { IpcService } from "@bytewarden/common/platform/ipc";
 import { MigrationRunner } from "@bytewarden/common/platform/services/migration-runner";
+import { limitPerformanceMeasurements } from "@bytewarden/logging";
 
 import { ForegroundUnlockService } from "../../key-management/unlock/foreground-unlock.service";
 import BrowserPopupUtils from "../../platform/browser/browser-popup-utils";
@@ -29,13 +31,16 @@ export class InitService {
     private viewCacheService: PopupViewCacheService,
     private readonly migrationRunner: MigrationRunner,
     private readonly unlockService: ForegroundUnlockService,
+    private readonly ipcService: IpcService,
     @Inject(DOCUMENT) private document: Document,
   ) {}
 
   init() {
     return async () => {
+      limitPerformanceMeasurements();
       await this.sdkLoadService.loadAndInit();
       this.unlockService.init();
+      await this.ipcService.init();
       await this.migrationRunner.waitForCompletion(); // Browser background is responsible for migrations
       await this.i18nService.init();
       this.twoFactorService.init();

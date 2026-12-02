@@ -6,11 +6,11 @@ import { EMPTY, Subject, firstValueFrom, of } from "rxjs";
 import { ZXCVBNResult } from "zxcvbn";
 
 import { JslibModule } from "@bytewarden/angular/jslib.module";
-import { LogoutService } from "@bytewarden/auth/common";
 import { InternalPolicyService } from "@bytewarden/common/admin-console/abstractions/policy/policy.service.abstraction";
 import { MasterPasswordPolicyOptions } from "@bytewarden/common/admin-console/models/domain/master-password-policy-options";
 import { Account, AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { UserVerificationService } from "@bytewarden/common/auth/abstractions/user-verification/user-verification.service.abstraction";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import { ForceSetPasswordReason } from "@bytewarden/common/auth/models/domain/force-set-password-reason";
 import { ClientType, DeviceType } from "@bytewarden/common/enums";
 import { DeviceTrustServiceAbstraction } from "@bytewarden/common/key-management/device-trust/abstractions/device-trust.service.abstraction";
@@ -409,7 +409,7 @@ describe("LockComponent", () => {
         acceptButtonText: { key: "logOut" },
         type: "warning",
       });
-      expect(mockLogoutService.logout).toHaveBeenCalledWith(userId);
+      expect(mockLogoutService.logout).toHaveBeenCalledWith(userId, "userInitiated");
       expect(mockRouter.navigate).toHaveBeenCalledWith(["/"]);
     });
 
@@ -694,7 +694,7 @@ describe("LockComponent", () => {
       expect(mockLogService.warning).toHaveBeenCalledWith(
         "[LockComponent] User cannot unlock again. Logging out!",
       );
-      expect(mockLogoutService.logout).toHaveBeenCalledWith(userId);
+      expect(mockLogoutService.logout).toHaveBeenCalledWith(userId, "noUnlockOptionsAvailable");
     });
 
     it("should not logout when master password is enabled", async () => {

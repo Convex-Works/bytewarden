@@ -25,7 +25,7 @@ The Chrome distribution archive is written to `apps/browser/dist/dist-chrome.zip
 
 ## Source and license
 
-Upstream checkpoint: [`browser-v2026.9.3`](https://github.com/bitwarden/clients/releases/tag/browser-v2026.9.3), commit `8246ae9c9a484a0a69f8b27203034555fb872523`.
+Upstream checkpoint: [`browser-v2026.11.0`](https://github.com/bitwarden/clients/releases/tag/browser-v2026.11.0), commit `28b247ac34877882aaef4faea082a9f3bb201114`.
 
 See `LICENSE_GPL.txt` and `NOTICE.txt`. Bytewarden uses only the GPL SDK package, `@bitwarden/sdk-internal`. The restricted commercial code and its dependency are excluded.
 

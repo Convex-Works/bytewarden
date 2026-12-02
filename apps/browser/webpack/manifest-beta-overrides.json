@@ -6,5 +6,8 @@
   },
   "browser_action": {
     "default_title": "Bytewarden Beta"
+  },
+  "sidebar_action": {
+    "default_title": "Bytewarden Beta"
   }
 }

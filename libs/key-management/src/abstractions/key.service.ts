@@ -1,8 +1,12 @@
+import { UnsignedSharedKey } from "@bitwarden/sdk-internal";
 import { Observable } from "rxjs";
 
 import { ProfileOrganizationResponse } from "@bytewarden/common/admin-console/models/response/profile-organization.response";
-import { ProfileProviderOrganizationResponse } from "@bytewarden/common/admin-console/models/response/profile-provider-organization.response";
-import { ProfileProviderResponse } from "@bytewarden/common/admin-console/models/response/profile-provider.response";
+import { SdkUnlockRequest } from "@bytewarden/common/platform/abstractions/sdk/sdk.service";
+import {
+  ProfileProviderOrganizationResponse,
+  ProfileProviderResponse,
+} from "@bytewarden/common/provider";
 import { OrganizationId, ProviderId, UserId } from "@bytewarden/common/types/guid";
 import {
   UserKey,
@@ -12,12 +16,7 @@ import {
   UserPublicKey,
 } from "@bytewarden/common/types/key";
 // eslint-disable-next-line no-restricted-imports
-import {
-  EncryptedString,
-  EncString,
-  SignedPublicKey,
-  WrappedSigningKey,
-} from "@bytewarden/legacy-crypto";
+import { EncryptedString, EncString } from "@bytewarden/legacy-crypto";
 
 export class UserPrivateKeyDecryptionFailedError extends Error {
   constructor() {
@@ -39,6 +38,16 @@ export type CipherDecryptionKeys = {
    */
   orgKeys: Record<OrganizationId, OrgKey> | null;
 };
+
+/**
+ * The data needed to unlock a user's SDK client and give it the user's organization keys.
+ * Both parts derive from the same in-memory user key, so they are built together.
+ */
+export interface SdkUnlockData {
+  request: SdkUnlockRequest;
+  /** The organization keys, each encapsulated to the user's public key. */
+  orgKeys: Record<OrganizationId, UnsignedSharedKey>;
+}
 
 export abstract class KeyService {
   /**
@@ -206,17 +215,19 @@ export abstract class KeyService {
   abstract userPublicKey$(userId: UserId): Observable<Uint8Array | null>;
 
   /**
-   * Gets a users signing keys from local state.
-   * The observable will emit null, exactly if the local state returns null.
-   */
-  abstract userSigningKey$(userId: UserId): Observable<WrappedSigningKey | null>;
-
-  /**
    * Validates that a userkey is correct for a given user
    * @param key The key to validate
    * @param userId The user id for the key
    */
   abstract validateUserKey(key: UserKey, userId: UserId): Promise<boolean>;
 
-  abstract userSignedPublicKey$(userId: UserId): Observable<SignedPublicKey | null>;
+  /**
+   * Builds the data needed to unlock the user's SDK client from the given user key. The private
+   * key is decrypted with that key, so the user key does not have to be in state yet.
+   * @param userId The user to build the data for
+   * @param userKey The user's decrypted user key
+   * @returns The unlock data, or `null` when the account's cryptographic state is not available
+   * @throws When the private key cannot be decrypted with the given user key
+   */
+  abstract buildSdkUnlockData(userId: UserId, userKey: UserKey): Promise<SdkUnlockData | null>;
 }

@@ -19,13 +19,13 @@ import {
   timer,
 } from "rxjs";
 
-import { devFlagEnabled, devFlagValue } from "@bytewarden/browser/platform/flags";
 import { ApiService } from "@bytewarden/common/abstractions/api.service";
 import { PlatformUtilsService } from "@bytewarden/common/platform/abstractions/platform-utils.service";
 import { ScheduledTaskNames, TaskSchedulerService } from "@bytewarden/common/platform/scheduling";
 import { LogService } from "@bytewarden/logging";
 import { GlobalStateProvider, KeyDefinition, PHISHING_DETECTION_DISK } from "@bytewarden/state";
 
+import { devFlagEnabled, devFlagValue } from "../../../platform/flags";
 import { PhishingManifest } from "../phishing-manifest.types";
 import {
   PHISHING_CHECKSUM_URL,

@@ -16,6 +16,7 @@ import { Utils } from "@bytewarden/common/platform/misc/utils";
 import { FakeAccountService, mockAccountServiceWith } from "@bytewarden/common/spec";
 import { UserId } from "@bytewarden/common/types/guid";
 import { CipherService } from "@bytewarden/common/vault/abstractions/cipher.service";
+import { CipherAuthorizationService } from "@bytewarden/common/vault/services/cipher-authorization.service";
 import { ButtonComponent } from "@bytewarden/components";
 import { CipherAttachmentsComponent } from "@bytewarden/vault";
 
@@ -81,6 +82,7 @@ describe("AttachmentsComponent", () => {
         },
         { provide: ApiService, useValue: mock<ApiService>() },
         { provide: OrganizationService, useValue: mock<OrganizationService>() },
+        { provide: CipherAuthorizationService, useValue: mock<CipherAuthorizationService>() },
       ],
     })
       .overrideComponent(AttachmentsComponent, {

@@ -1,6 +1,6 @@
 {
   "name": "@bytewarden/browser",
-  "version": "2026.9.5",
+  "version": "2026.11.0",
   "scripts": {
     "build": "npm run build:chrome",
     "build:chrome": "cross-env BROWSER=chrome MANIFEST_VERSION=3 NODE_OPTIONS=\"--max-old-space-size=8192\" webpack",
@@ -39,6 +39,6 @@
     "test:watch:all": "jest --watchAll",
     "test:clearCache": "jest --clear-cache",
     "update:dev:chrome": "./scripts/update-manifest-dev.sh",
-    "update:beta:chrome": "./scripts/update-manifest-beta.sh"
+    "update:beta": "./scripts/update-manifest-beta.sh"
   }
 }

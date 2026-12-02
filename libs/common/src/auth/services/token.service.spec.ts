@@ -4,9 +4,6 @@ import { PureCrypto } from "@bitwarden/sdk-internal";
 import { MockProxy, mock } from "jest-mock-extended";
 import { firstValueFrom } from "rxjs";
 
-// This import has been flagged as unallowed for this class. It may be involved in a circular dependency loop.
-// eslint-disable-next-line no-restricted-imports
-import { LogoutReason } from "@bytewarden/auth/common";
 // eslint-disable-next-line no-restricted-imports
 import { CsprngArray, EncryptService, SymmetricCryptoKey } from "@bytewarden/legacy-crypto";
 
@@ -22,6 +19,7 @@ import { AbstractStorageService } from "../../platform/abstractions/storage.serv
 import { StorageLocation } from "../../platform/enums";
 import { StorageOptions } from "../../platform/models/domain/storage-options";
 import { UserId } from "../../types/guid";
+import { LogoutReason } from "../logout";
 import { SetTokensResult } from "../models/domain/set-tokens-result";
 
 import { ACCOUNT_ACTIVE_ACCOUNT_ID } from "./account.service";
@@ -76,7 +74,7 @@ describe("TokenService", () => {
     client_id: "web",
     sub: "ece70a13-7216-43c4-9977-b1030146e1e7", // user id
     auth_time: 1709324104,
-    idp: "bytewarden",
+    idp: "bitwarden",
     premium: false,
     email: "example@bitwarden.com",
     email_verified: false,

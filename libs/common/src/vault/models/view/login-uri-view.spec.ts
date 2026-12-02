@@ -18,12 +18,12 @@ const testData = [
   },
   {
     match: UriMatchStrategy.Host,
-    uri: "bytewarden.de",
+    uri: "bitwarden.de",
     expected: "http://bitwarden.de",
   },
   {
     match: UriMatchStrategy.Host,
-    uri: "bytewarden.br",
+    uri: "bitwarden.br",
     expected: "http://bitwarden.br",
   },
 ];

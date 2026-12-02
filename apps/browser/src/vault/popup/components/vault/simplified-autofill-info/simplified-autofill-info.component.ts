@@ -7,15 +7,13 @@ import {
   inject,
   effect,
 } from "@angular/core";
-import { combineLatest, firstValueFrom } from "rxjs";
+import { firstValueFrom } from "rxjs";
 import { map, switchMap } from "rxjs/operators";
 
 import { JslibModule } from "@bytewarden/angular/jslib.module";
 import { InfoFilledIcon } from "@bytewarden/assets/svg";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { getUserId } from "@bytewarden/common/auth/services/account.service";
-import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
-import { ConfigService } from "@bytewarden/common/platform/abstractions/config/config.service";
 import { PopoverModule, IconModule, ButtonModule, SvgModule } from "@bytewarden/components";
 import {
   StateProvider,
@@ -39,7 +37,6 @@ const VAULT_AUTOFILL_SIMPLIFIED_ICON_KEY = new UserKeyDefinition<{
   imports: [JslibModule, PopoverModule, IconModule, ButtonModule, SvgModule, AsyncPipe],
 })
 export class SimplifiedAutofillInfoComponent {
-  private readonly configService = inject(ConfigService);
   private readonly stateProvider = inject(StateProvider);
   private readonly accountService = inject(AccountService);
 
@@ -59,17 +56,8 @@ export class SimplifiedAutofillInfoComponent {
   );
 
   /** Emits true when the icon should be shown to the user */
-  protected readonly shouldShowIcon$ = combineLatest([
-    this.configService.getFeatureFlag$(FeatureFlag.PM31039ItemActionInExtension),
-    this.vaultAutofillSimplifiedIconState$,
-  ]).pipe(
-    map(([isFeatureEnabled, state]) => {
-      if (!isFeatureEnabled) {
-        return false;
-      }
-
-      return !state?.hasDismissed;
-    }),
+  protected readonly shouldShowIcon$ = this.vaultAutofillSimplifiedIconState$.pipe(
+    map((state) => !state?.hasDismissed),
   );
 
   constructor() {

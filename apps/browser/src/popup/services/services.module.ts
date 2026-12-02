@@ -41,7 +41,6 @@ import {
 import {
   LoginEmailService,
   SsoUrlService,
-  LogoutService,
   UserDecryptionOptionsServiceAbstraction,
 } from "@bytewarden/auth/common";
 import { AutomaticUserConfirmationService } from "@bytewarden/auto-confirm";
@@ -66,6 +65,7 @@ import { SsoLoginServiceAbstraction } from "@bytewarden/common/auth/abstractions
 import { TokenService } from "@bytewarden/common/auth/abstractions/token.service";
 import { UserVerificationService } from "@bytewarden/common/auth/abstractions/user-verification/user-verification.service.abstraction";
 import { WebAuthnLoginPrfKeyServiceAbstraction } from "@bytewarden/common/auth/abstractions/webauthn/webauthn-login-prf-key.service.abstraction";
+import { LogoutService } from "@bytewarden/common/auth/logout";
 import { OrganizationInviteService } from "@bytewarden/common/auth/organization-invite";
 import { PendingAuthRequestsStateService } from "@bytewarden/common/auth/services/auth-request-answering/pending-auth-requests.state";
 import {
@@ -127,6 +127,7 @@ import {
   ObservableStorageService,
 } from "@bytewarden/common/platform/abstractions/storage.service";
 import { ActionsService } from "@bytewarden/common/platform/actions";
+import { IpcService } from "@bytewarden/common/platform/ipc";
 import { Message, MessageListener, MessageSender } from "@bytewarden/common/platform/messaging";
 // eslint-disable-next-line no-restricted-imports -- Used for dependency injection
 import { SubjectMessageSender } from "@bytewarden/common/platform/messaging/internal";
@@ -184,6 +185,7 @@ import {
   LegacyCompatKeyService,
   WebCryptoFunctionService,
 } from "@bytewarden/legacy-crypto";
+import { FlightRecorderLogRecorderService } from "@bytewarden/logging-angular";
 import { DerivedStateProvider, GlobalStateProvider, StateProvider } from "@bytewarden/state";
 import { InlineDerivedStateProvider } from "@bytewarden/state-internal";
 import { SHARE_ITEM_PRESENTER, SHARE_PASSWORD_REPROMPT } from "@bytewarden/tools-share";
@@ -230,6 +232,7 @@ import { BrowserApi } from "../../platform/browser/browser-api";
 import { runInsideAngular } from "../../platform/browser/run-inside-angular.operator";
 /* eslint-disable no-restricted-imports */
 import { ZonedMessageListenerService } from "../../platform/browser/zoned-message-listener.service";
+import { IpcForegroundService } from "../../platform/ipc/ipc-foreground.service";
 import { ChromeMessageSender } from "../../platform/messaging/chrome-message.sender";
 /* eslint-enable no-restricted-imports */
 import { ForegroundServerNotificationsService } from "../../platform/notifications/foreground-server-notifications.service";
@@ -245,6 +248,7 @@ import BrowserMemoryStorageService from "../../platform/services/browser-memory-
 import { BrowserScriptInjectorService } from "../../platform/services/browser-script-injector.service";
 import I18nService from "../../platform/services/i18n.service";
 import { ForegroundPlatformUtilsService } from "../../platform/services/platform-utils/foreground-platform-utils.service";
+import { BrowserForegroundSdkClientFactory } from "../../platform/services/sdk/browser-foreground-sdk-client-factory";
 import { BrowserSdkLoadService } from "../../platform/services/sdk/browser-sdk-load.service";
 import { ForegroundTaskSchedulerService } from "../../platform/services/task-scheduler/foreground-task-scheduler.service";
 import { BrowserStorageServiceProvider } from "../../platform/storage/browser-storage-service.provider";
@@ -299,11 +303,16 @@ const safeProviders: SafeProvider[] = [
   }),
   safeProvider({
     provide: LogService,
-    useFactory: () => {
+    useFactory: (recorder: FlightRecorderLogRecorderService) => {
       const isDev = process.env.ENV === "development";
-      return new ConsoleLogService(isDev);
+      return new ConsoleLogService(isDev, null, recorder);
     },
-    deps: [],
+    deps: [FlightRecorderLogRecorderService],
+  }),
+  safeProvider({
+    provide: IpcService,
+    useClass: IpcForegroundService,
+    deps: [PlatformUtilsService, LogService],
   }),
   safeProvider({
     provide: EnvironmentService,
@@ -338,6 +347,7 @@ const safeProviders: SafeProvider[] = [
       StateProvider,
       AccountCryptographicStateService,
       BiometricsService,
+      SdkService,
     ],
   }),
   safeProvider({
@@ -345,7 +355,6 @@ const safeProviders: SafeProvider[] = [
     // services the container needs are first available together.
     provide: LegacyCompatKeyService,
     useFactory: (
-      masterPasswordService: InternalMasterPasswordServiceAbstraction,
       keyGenerationService: KeyGenerationService,
       cryptoFunctionService: CryptoFunctionService,
       encryptService: EncryptService,
@@ -355,7 +364,6 @@ const safeProviders: SafeProvider[] = [
       keyService: KeyService,
     ) => {
       const legacyCompatKeyService = new DefaultLegacyCompatKeyService(
-        masterPasswordService,
         keyGenerationService,
         cryptoFunctionService,
         encryptService,
@@ -368,7 +376,6 @@ const safeProviders: SafeProvider[] = [
       return legacyCompatKeyService;
     },
     deps: [
-      InternalMasterPasswordServiceAbstraction,
       KeyGenerationService,
       CryptoFunctionService,
       EncryptService,
@@ -580,7 +587,7 @@ const safeProviders: SafeProvider[] = [
   safeProvider({
     provide: AutofillSettingsServiceAbstraction,
     useClass: AutofillSettingsService,
-    deps: [StateProvider, PolicyService, AccountService, RestrictedItemTypesService],
+    deps: [StateProvider, PolicyService, AccountService, RestrictedItemTypesService, ConfigService],
   }),
   safeProvider({
     provide: UserNotificationSettingsServiceAbstraction,
@@ -683,6 +690,7 @@ const safeProviders: SafeProvider[] = [
       EnvironmentService,
       I18nServiceAbstraction,
       PlatformUtilsService,
+      LogService,
     ],
   }),
   safeProvider({
@@ -738,6 +746,8 @@ const safeProviders: SafeProvider[] = [
       BiometricsService,
       BiometricStateService,
       V2UpgradeTokenStateService,
+      KeyService,
+      SdkService,
       AutoUnlockService,
       MessageSender,
       MessageListener,
@@ -807,7 +817,9 @@ const safeProviders: SafeProvider[] = [
   safeProvider({
     provide: SdkClientFactory,
     useFactory: () =>
-      flagEnabled("sdk") ? new DefaultSdkClientFactory() : new NoopSdkClientFactory(),
+      flagEnabled("sdk")
+        ? new BrowserForegroundSdkClientFactory(new DefaultSdkClientFactory())
+        : new NoopSdkClientFactory(),
     deps: [],
   }),
   safeProvider({
@@ -823,7 +835,7 @@ const safeProviders: SafeProvider[] = [
   safeProvider({
     provide: LogoutService,
     useClass: ExtensionLogoutService,
-    deps: [MessagingServiceAbstraction, AccountSwitcherService],
+    deps: [MessagingServiceAbstraction, LogService, AccountSwitcherService, SdkService],
   }),
   safeProvider({
     provide: CompactModeService,

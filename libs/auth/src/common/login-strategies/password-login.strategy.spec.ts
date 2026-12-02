@@ -4,6 +4,7 @@ import { BehaviorSubject, of } from "rxjs";
 import { ApiService } from "@bytewarden/common/abstractions/api.service";
 import { PolicyService } from "@bytewarden/common/admin-console/abstractions/policy/policy.service.abstraction";
 import { MasterPasswordPolicyOptions } from "@bytewarden/common/admin-console/models/domain/master-password-policy-options";
+import { DefaultPolicyService } from "@bytewarden/common/admin-console/services/policy/default-policy.service";
 import { TokenService } from "@bytewarden/common/auth/abstractions/token.service";
 import { TwoFactorProviderType } from "@bytewarden/common/auth/enums/two-factor-provider-type";
 import { ForceSetPasswordReason } from "@bytewarden/common/auth/models/domain/force-set-password-reason";
@@ -20,6 +21,7 @@ import { BillingAccountProfileStateService } from "@bytewarden/common/billing/ab
 import { FeatureFlag } from "@bytewarden/common/enums/feature-flag.enum";
 import { AccountCryptographicStateService } from "@bytewarden/common/key-management/account-cryptography/account-cryptographic-state.service";
 import { FakeMasterPasswordService } from "@bytewarden/common/key-management/master-password/services/fake-master-password.service";
+import { MasterPasswordSalt } from "@bytewarden/common/key-management/master-password/types/master-password.types";
 import {
   VaultTimeoutAction,
   VaultTimeoutSettingsService,
@@ -30,12 +32,11 @@ import { EnvironmentService } from "@bytewarden/common/platform/abstractions/env
 import { LogService } from "@bytewarden/common/platform/abstractions/log.service";
 import { MessagingService } from "@bytewarden/common/platform/abstractions/messaging.service";
 import { PlatformUtilsService } from "@bytewarden/common/platform/abstractions/platform-utils.service";
-import { StateService } from "@bytewarden/common/platform/abstractions/state.service";
 import { Utils } from "@bytewarden/common/platform/misc/utils";
 import { FakeAccountService, makeEncString, mockAccountServiceWith } from "@bytewarden/common/spec";
 import { PasswordStrengthServiceAbstraction } from "@bytewarden/common/tools/password-strength";
 import { UserId } from "@bytewarden/common/types/guid";
-import { MasterKey, UserKey } from "@bytewarden/common/types/key";
+import { MasterKey } from "@bytewarden/common/types/key";
 import { KdfConfigService, KeyService } from "@bytewarden/key-management";
 // eslint-disable-next-line no-restricted-imports
 import {
@@ -49,14 +50,16 @@ import { UnlockService } from "@bytewarden/unlock";
 import { InternalUserDecryptionOptionsServiceAbstraction } from "../abstractions/user-decryption-options.service.abstraction";
 import { PasswordLoginCredentials } from "../models/domain/login-credentials";
 
-import { identityTokenResponseFactory } from "./login.strategy.spec";
-import { PasswordLoginStrategy, PasswordLoginStrategyData } from "./password-login.strategy";
+import { identityTokenResponseFactory } from "./login.strategy.spec-util";
+import { PasswordLoginStrategy } from "./password-login.strategy";
 
 const email = "hello@world.com";
 const masterPassword = "password";
 const hashedPassword = "HASHED_PASSWORD";
 // Server dictates the KDF salt, so a fixture where salt === email would pass no matter which one the strategy used.
 const preloginSalt = "server.normalized+salt@world.com";
+// Distinct from `email` so assertions prove the strategy passes emailToSalt's output, not the raw email.
+const emailSalt = "email.derived+salt@world.com" as MasterPasswordSalt;
 const masterKey = new SymmetricCryptoKey(
   Utils.fromB64ToArray(
     "N2KWjlLpfi5uHjv+YcfUKIpZ1l+W+6HRensmIqD+BFYBf6N/dvFpJfWwYnVBdgFCK2tJTAIMLhqzIQQEUmGFgg==",
@@ -95,7 +98,6 @@ describe("PasswordLoginStrategy", () => {
   let platformUtilsService: MockProxy<PlatformUtilsService>;
   let messagingService: MockProxy<MessagingService>;
   let logService: MockProxy<LogService>;
-  let stateService: MockProxy<StateService>;
   let twoFactorService: MockProxy<TwoFactorService>;
   let userDecryptionOptionsService: MockProxy<InternalUserDecryptionOptionsServiceAbstraction>;
   let policyService: MockProxy<PolicyService>;
@@ -126,7 +128,6 @@ describe("PasswordLoginStrategy", () => {
     platformUtilsService = mock<PlatformUtilsService>();
     messagingService = mock<MessagingService>();
     logService = mock<LogService>();
-    stateService = mock<StateService>();
     twoFactorService = mock<TwoFactorService>();
     userDecryptionOptionsService = mock<InternalUserDecryptionOptionsServiceAbstraction>();
     policyService = mock<PolicyService>();
@@ -147,6 +148,7 @@ describe("PasswordLoginStrategy", () => {
       of(new PasswordPreloginData(PBKDF2KdfConfig.createDefault(), preloginSalt)),
     );
     legacyCompatKeyService.makeMasterKey.mockResolvedValue(masterKey);
+    masterPasswordService.mock.emailToSalt.mockReturnValue(emailSalt);
 
     // Default to the flag off so the pre-PM-27060 behavior stays the baseline; tests that exercise
     // the SDK prelogin path opt in explicitly.
@@ -159,7 +161,7 @@ describe("PasswordLoginStrategy", () => {
     policyService.evaluateMasterPassword.mockReturnValue(true);
 
     passwordLoginStrategy = new PasswordLoginStrategy(
-      new PasswordLoginStrategyData(),
+      undefined,
       passwordStrengthService,
       policyService,
       passwordPreloginService,
@@ -175,7 +177,6 @@ describe("PasswordLoginStrategy", () => {
       platformUtilsService,
       messagingService,
       logService,
-      stateService,
       twoFactorService,
       userDecryptionOptionsService,
       billingAccountProfileStateService,
@@ -235,11 +236,6 @@ describe("PasswordLoginStrategy", () => {
       { V1: { private_key: tokenResponse.privateKey } },
       userId,
     );
-
-    // The unlock service owns key setup, so the strategy must not set keys directly.
-    expect(masterPasswordService.mock.setMasterKey).not.toHaveBeenCalled();
-    expect(masterPasswordService.mock.setMasterKeyEncryptedUserKey).not.toHaveBeenCalled();
-    expect(masterPasswordService.mock.decryptUserKeyWithMasterKey).not.toHaveBeenCalled();
   });
 
   describe("makePasswordPreloginMasterKey", () => {
@@ -301,7 +297,7 @@ describe("PasswordLoginStrategy", () => {
           );
           expect(legacyCompatKeyService.makeMasterKey).not.toHaveBeenCalledWith(
             masterPassword,
-            email,
+            emailSalt,
             expect.anything(),
           );
         });
@@ -318,7 +314,7 @@ describe("PasswordLoginStrategy", () => {
           );
           expect(legacyCompatKeyService.makeMasterKey).not.toHaveBeenCalledWith(
             masterPassword,
-            email,
+            emailSalt,
             expect.anything(),
           );
         });
@@ -349,7 +345,7 @@ describe("PasswordLoginStrategy", () => {
 
           expect(legacyCompatKeyService.makeMasterKey).toHaveBeenCalledWith(
             masterPassword,
-            email,
+            emailSalt,
             kdfConfig,
           );
           expect(legacyCompatKeyService.makeMasterKey).not.toHaveBeenCalledWith(
@@ -364,7 +360,7 @@ describe("PasswordLoginStrategy", () => {
 
           expect(legacyCompatKeyService.makeMasterKey).toHaveBeenCalledWith(
             masterPassword,
-            email,
+            emailSalt,
             PBKDF2KdfConfig.createDefault(),
           );
           expect(legacyCompatKeyService.makeMasterKey).not.toHaveBeenCalledWith(
@@ -447,6 +443,30 @@ describe("PasswordLoginStrategy", () => {
       expect(masterPasswordService.mock.setForceSetPasswordReason).toHaveBeenCalledWith(
         ForceSetPasswordReason.WeakMasterPassword,
         userId,
+      );
+    });
+
+    it("evaluates the password against the org invite policies alone when the token response has no policy", async () => {
+      const orgInvitePolicies = Object.assign(new MasterPasswordPolicyOptions(), {
+        minLength: 12,
+        minComplexity: 3,
+        requireUpper: true,
+        enforceOnLogin: false,
+      });
+      credentials.masterPasswordPoliciesFromOrgInvite = orgInvitePolicies;
+      apiService.postIdentityToken.mockResolvedValueOnce(identityTokenResponseFactory());
+      passwordStrengthService.getPasswordStrength.mockReturnValue({ score: 4 } as any);
+      const realPolicyService: DefaultPolicyService = Object.create(DefaultPolicyService.prototype);
+      policyService.combineMasterPasswordPolicyOptions.mockImplementation((...options) =>
+        realPolicyService.combineMasterPasswordPolicyOptions(...options),
+      );
+
+      await passwordLoginStrategy.logIn(credentials);
+
+      expect(policyService.evaluateMasterPassword).toHaveBeenCalledWith(
+        4,
+        credentials.masterPassword,
+        Object.assign(new MasterPasswordPolicyOptions(), orgInvitePolicies),
       );
     });
 
@@ -685,10 +705,6 @@ describe("PasswordLoginStrategy", () => {
     };
 
     apiService.postIdentityToken.mockResolvedValue(accountKeysTokenResponse);
-    masterPasswordService.masterKeySubject.next(masterKey);
-    masterPasswordService.mock.decryptUserKeyWithMasterKey.mockResolvedValue(
-      new SymmetricCryptoKey(new Uint8Array(64)) as UserKey,
-    );
 
     await passwordLoginStrategy.logIn(credentials);
 

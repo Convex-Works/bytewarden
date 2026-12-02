@@ -152,7 +152,7 @@ describe("credential generator metadata utility functions", () => {
     });
 
     it("returns `false` when the algorithms refer to a forwarder with a different vendor", () => {
-      const someVendor = { forwarder: "bytewarden" as VendorId };
+      const someVendor = { forwarder: "bitwarden" as VendorId };
       const sameVendor = { forwarder: "bytewarden" as VendorId };
       expect(isSameAlgorithm(someVendor, sameVendor)).toBe(false);
     });

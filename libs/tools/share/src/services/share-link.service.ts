@@ -13,6 +13,7 @@ import {
 } from "rxjs";
 
 import { CollectionService } from "@bytewarden/admin-console/common";
+import { OrganizationService } from "@bytewarden/common/admin-console/abstractions/organization/organization.service.abstraction";
 import { PolicyService } from "@bytewarden/common/admin-console/abstractions/policy/policy.service.abstraction";
 import { AccountService } from "@bytewarden/common/auth/abstractions/account.service";
 import { getUserId } from "@bytewarden/common/auth/services/account.service";
@@ -29,12 +30,18 @@ import { SendService } from "@bytewarden/common/tools/send/services/send.service
 import { AuthType } from "@bytewarden/common/tools/send/types/auth-type";
 import { SendType } from "@bytewarden/common/tools/send/types/send-type";
 import { CipherId } from "@bytewarden/common/types/guid";
+import { FolderService } from "@bytewarden/common/vault/abstractions/folder/folder.service.abstraction";
+import { RevealedCipherService } from "@bytewarden/common/vault/abstractions/revealed-cipher.service";
 import { CipherRepromptType, CipherType } from "@bytewarden/common/vault/enums";
 import { CipherView } from "@bytewarden/common/vault/models/view/cipher.view";
 import {
   CipherViewLike,
   CipherViewLikeUtils,
 } from "@bytewarden/common/vault/utils/cipher-view-like-utils";
+import {
+  RestrictedCipherAction,
+  RestrictedCipherPolicy,
+} from "@bytewarden/common/vault/utils/restricted-cipher-policy";
 
 /**
  * Represents an active share link created for a vault item.
@@ -62,6 +69,9 @@ export class ShareLinkService {
   private collectionService = inject(CollectionService);
   private policyService = inject(PolicyService);
   private billingAccountProfileStateService = inject(BillingAccountProfileStateService);
+  private organizationService = inject(OrganizationService);
+  private folderService = inject(FolderService);
+  private revealedCipherService = inject(RevealedCipherService);
 
   private cipherId = new BehaviorSubject<CipherId | undefined>(undefined);
   /** Observable of all active share links. */
@@ -108,11 +118,44 @@ export class ShareLinkService {
       throw new Error(this.i18nService.t("linkSaveFailed"));
     }
 
+    // Fetch cipher metadata
+    const userId = await firstValueFrom(this.accountService.activeAccount$.pipe(getUserId));
+    let folderName: string | undefined = undefined;
+    if (sharedCipherView.folderId) {
+      const folder = await firstValueFrom(
+        this.folderService.getDecrypted$(sharedCipherView.folderId, userId),
+      );
+      folderName = folder?.name;
+    }
+    let collectionNames: string[] | undefined = undefined;
+    if (sharedCipherView.collectionIds.length > 0) {
+      const collections = await firstValueFrom(
+        this.collectionService.decryptedCollections$(userId),
+      );
+      collectionNames = sharedCipherView.collectionIds.flatMap((id) => {
+        const collectionWithId = collections.find((c) => c.id === id);
+        return collectionWithId ? [collectionWithId.name] : [];
+      });
+    }
+    let organizationName: string | undefined = undefined;
+    if (sharedCipherView.organizationId) {
+      const organizations = await firstValueFrom(this.organizationService.organizations$(userId));
+      const orgWithId = organizations.find((o) => o.id === sharedCipherView.organizationId);
+      organizationName = orgWithId?.name;
+    }
+
     sendView.data = {
       data: sharedCipherView,
+      metadata: {
+        itemId: sharedCipherView.id,
+        creationDate: sharedCipherView.creationDate.toISOString(),
+        revisionDate: sharedCipherView.revisionDate.toISOString(),
+        folderName,
+        collectionNames,
+        organizationName,
+      },
     };
 
-    const userId = await firstValueFrom(this.accountService.activeAccount$.pipe(getUserId));
     const createdSdkSendView = await this.sendSdkApiService.mutateSend(
       sendView,
       userId,
@@ -196,24 +239,37 @@ export class ShareLinkService {
       ),
       this.accountService.activeAccount$.pipe(
         getUserId,
+        switchMap((userId) => this.organizationService.organizations$(userId)),
+      ),
+      this.accountService.activeAccount$.pipe(
+        getUserId,
         switchMap((userId) => this.policyService.policiesByType$(PolicyType.SendControls, userId)),
       ),
       this.accountService.activeAccount$.pipe(
         getUserId,
         switchMap((userId) => this.collectionService.decryptedCollections$(userId)),
       ),
+      this.accountService.activeAccount$.pipe(
+        getUserId,
+        switchMap((userId) => this.revealedCipherService.revealed$(userId)),
+      ),
     ]).pipe(
-      map(([ffEnabled, hasPremium, sendControlsPolicies, collections]) => {
+      map(([ffEnabled, hasPremium, organizations, sendControlsPolicies, collections, revealed]) => {
         // Sharing feature must be enabled and, as a premium feature, accessible
         if (!ffEnabled || !hasPremium) {
           return false;
         }
-        // Cannot be shared if the cipher is undefined, archived, deleted, or an SSH key
+        // Cannot be shared if the cipher is undefined, archived, deleted, an SSH key, or restricted
         if (
           !c ||
           c.archivedDate ||
           c.deletedDate ||
-          CipherViewLikeUtils.getType(c) === CipherType.SshKey
+          CipherViewLikeUtils.getType(c) === CipherType.SshKey ||
+          !RestrictedCipherPolicy.allows(
+            c,
+            RestrictedCipherAction.Share,
+            c.id == null ? undefined : revealed.get(c.id as CipherId),
+          )
         ) {
           return false;
         }
@@ -227,6 +283,18 @@ export class ShareLinkService {
         );
         if (policyDisablingItemSends) {
           return false;
+        }
+        // If the cipher belongs to an organization that allows admins/owners to access all collection items
+        // and the user is an admin/owner then they'll be able to see the item via the Admin Console but they
+        // won't have the permissions we look for below. Owners and admins are exempt from the Send Controls
+        // policy but custom users aren't, so we do this check after the policy check.
+        if (c.organizationId) {
+          const canEditAllOrgCiphers = organizations.some(
+            (org) => org.id === c.organizationId && org.canEditAllCiphers,
+          );
+          if (canEditAllOrgCiphers) {
+            return true;
+          }
         }
         // Lastly check that, if a cipher belongs to any collections,
         // the user has edit-level access to at least one of them.

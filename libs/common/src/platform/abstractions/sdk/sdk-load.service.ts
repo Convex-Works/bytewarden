@@ -1,5 +1,7 @@
 import { init_sdk, LogLevel } from "@bitwarden/sdk-internal";
 
+import { measured, PerfTrackGroup } from "@bytewarden/logging";
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used in docs
 import type { SdkService } from "./sdk.service";
 
@@ -39,6 +41,7 @@ export abstract class SdkLoadService {
    * This method should be called once at the start of the application.
    * Raw functions and classes from the SDK can be used after this method resolves.
    */
+  @measured(PerfTrackGroup.Sdk, "Load")
   async loadAndInit(): Promise<void> {
     try {
       await this.load();

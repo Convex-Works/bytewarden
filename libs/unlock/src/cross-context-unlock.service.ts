@@ -5,6 +5,7 @@ import { AccountCryptographicStateService } from "@bytewarden/common/key-managem
 import { InternalMasterPasswordServiceAbstraction } from "@bytewarden/common/key-management/master-password/abstractions/master-password.service.abstraction";
 import { V2UpgradeTokenStateService } from "@bytewarden/common/key-management/upgrade-token/abstractions/v2-upgrade-token-state.service.abstraction";
 import { RegisterSdkService } from "@bytewarden/common/platform/abstractions/sdk/register-sdk.service";
+import { SdkService } from "@bytewarden/common/platform/abstractions/sdk/sdk.service";
 import {
   CommandDefinition,
   MessageListener,
@@ -14,6 +15,7 @@ import {
   BiometricsService,
   BiometricStateService,
   KdfConfigService,
+  KeyService,
 } from "@bytewarden/key-management";
 // eslint-disable-next-line no-restricted-imports
 import { SymmetricCryptoKey } from "@bytewarden/legacy-crypto";
@@ -59,6 +61,8 @@ export abstract class CrossContextUnlockService extends DefaultUnlockService {
     biometricsService: BiometricsService,
     biometricStateService: BiometricStateService,
     v2UpgradeTokenStateService: V2UpgradeTokenStateService,
+    keyService: KeyService,
+    sdkService: SdkService,
     autoUnlockService: AutoUnlockService,
     private readonly messageSender: MessageSender,
     private readonly messageListener: MessageListener,
@@ -74,6 +78,8 @@ export abstract class CrossContextUnlockService extends DefaultUnlockService {
       biometricsService,
       biometricStateService,
       v2UpgradeTokenStateService,
+      keyService,
+      sdkService,
       autoUnlockService,
     );
   }

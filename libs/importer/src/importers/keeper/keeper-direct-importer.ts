@@ -1,5 +1,6 @@
 import { import_ssh_key, SshKeyView } from "@bitwarden/sdk-internal";
 
+import { OrganizationId } from "@bytewarden/common/types/guid";
 import { CipherType } from "@bytewarden/common/vault/enums";
 import { FieldType } from "@bytewarden/common/vault/enums/field-type.enum";
 import { CardView } from "@bytewarden/common/vault/models/view/card.view";
@@ -53,6 +54,12 @@ export class KeeperDirectImporter extends BaseImporter {
 
     result.success = true;
     return { result, errors };
+  }
+
+  /** What `convertVaultToImportResult` does for an organization, for a result converted without one. */
+  moveToOrganization(result: ImportResult, organizationId: OrganizationId): void {
+    this.organizationId = organizationId;
+    this.moveFoldersToCollections(result);
   }
 
   private mapVaultErrors(vaultErrors: VaultRecordError[], errors: ImportRecordError[]): void {

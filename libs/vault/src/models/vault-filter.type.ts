@@ -8,6 +8,12 @@ import { BytewardenIcon } from "@bytewarden/components";
 export type CipherStatus = "all" | "favorites" | "archive" | "trash" | CipherType;
 
 export type CipherTypeFilter = ITreeNodeObject & { type: CipherStatus; icon?: BytewardenIcon };
+/**
+ * A node of the "Controlled access" group. Its ids and names come from the host that fills the
+ * controlled-access seam; this library only routes the selected id back out.
+ */
+export type ControlledAccessFilter = ITreeNodeObject & { icon?: BytewardenIcon };
+
 export type CollectionFilter = CollectionAdminView & {
   icon?: BytewardenIcon;
 };

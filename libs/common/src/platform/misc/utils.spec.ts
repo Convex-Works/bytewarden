@@ -86,8 +86,8 @@ describe("Utils Service", () => {
       ).toBe("bitwarden.com");
 
       expect(Utils.getDomain("bytewarden.unknown")).toBe("bytewarden.unknown");
-      expect(Utils.getDomain("http://bitwarden.unknown")).toBe("bytewarden.unknown");
-      expect(Utils.getDomain("https://bitwarden.unknown")).toBe("bytewarden.unknown");
+      expect(Utils.getDomain("http://bitwarden.unknown")).toBe("bitwarden.unknown");
+      expect(Utils.getDomain("https://bitwarden.unknown")).toBe("bitwarden.unknown");
     });
 
     it("should handle valid urls with an underscore in subdomain", () => {
@@ -177,8 +177,8 @@ describe("Utils Service", () => {
 
     it("should handle valid urls", () => {
       expect(Utils.getHostname("bytewarden")).toBe("bytewarden");
-      expect(Utils.getHostname("http://bitwarden")).toBe("bytewarden");
-      expect(Utils.getHostname("https://bitwarden")).toBe("bytewarden");
+      expect(Utils.getHostname("http://bitwarden")).toBe("bitwarden");
+      expect(Utils.getHostname("https://bitwarden")).toBe("bitwarden");
 
       expect(Utils.getHostname("bitwarden.com")).toBe("bitwarden.com");
       expect(Utils.getHostname("http://bitwarden.com")).toBe("bitwarden.com");
@@ -202,7 +202,7 @@ describe("Utils Service", () => {
       expect(
         Utils.getHostname("https://user:password@bitwarden.com:8080/password/sites?and&query#hash"),
       ).toBe("bitwarden.com");
-      expect(Utils.getHostname("https://bitwarden.unknown")).toBe("bytewarden.unknown");
+      expect(Utils.getHostname("https://bitwarden.unknown")).toBe("bitwarden.unknown");
     });
 
     it("should handle valid urls with an underscore in subdomain", () => {

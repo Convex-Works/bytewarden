@@ -8,6 +8,7 @@
 @import "./tooltip/tooltip.component.css";
 @import "./search/search.component.css";
 @import "./item/item.component.css";
+@import "./navigation/side-nav.component.css";
 
 @tailwind base;
 @tailwind components;
@@ -75,11 +76,11 @@
 
   --tw-sm-breakpoint: 640px;
 
-  --color-illustration-outline: 11 12 12;
-  --color-illustration-bg-primary: 232 236 234;
-  --color-illustration-bg-secondary: 214 219 216;
-  --color-illustration-bg-tertiary: 255 255 255;
-  --color-illustration-tertiary: 61 255 122;
+  --color-illustration-stroke: var(--color-gray-950);
+  --color-illustration-fill-primary: var(--color-white);
+  --color-illustration-fill-secondary: var(--color-gray-200);
+  --color-illustration-fill-tertiary: var(--color-gray-100);
+  --color-illustration-fill-accent: var(--color-brand-400);
   --color-illustration-logo: 11 12 12;
 
   /* ========================================
@@ -553,11 +554,11 @@
 
   --tw-ring-offset-color: #0b0c0c;
 
-  --color-illustration-outline: 244 246 245;
-  --color-illustration-bg-primary: 38 42 40;
-  --color-illustration-bg-secondary: 58 64 61;
-  --color-illustration-bg-tertiary: 244 246 245;
-  --color-illustration-tertiary: 61 255 122;
+  --color-illustration-stroke: var(--color-gray-050);
+  --color-illustration-fill-primary: var(--color-gray-800);
+  --color-illustration-fill-secondary: var(--color-gray-700);
+  --color-illustration-fill-tertiary: var(--color-gray-900);
+  --color-illustration-fill-accent: var(--color-brand-400);
   --color-illustration-logo: 244 246 245;
 
   /* ========================================
@@ -726,7 +727,7 @@
   /* Hover & Overlay */
   --color-bg-hover: rgba(var(--color-white-rgb), 0.05);
   --color-bg-hover-contrast: rgba(var(--color-gray-950-rgb), 0.05);
-  --color-bg-overlay: rgba(var(--color-gray-950-rgb), 0.85);
+  --color-bg-overlay: rgba(var(--color-gray-950-rgb), 0.65);
 
   /* ========================================
    * SEMANTIC BORDER COLORS (Dark Mode Overrides)
@@ -829,6 +830,14 @@
 .theme_dark textarea,
 .theme_dark select {
   color-scheme: dark;
+}
+
+@layer base {
+  /* Standard props keep macOS overlay scrollbars; any ::-webkit-scrollbar rule forces a classic, always-visible one. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-bg-gray) transparent;
+  }
 }
 
 @layer components {
