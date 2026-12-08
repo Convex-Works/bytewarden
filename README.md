@@ -2,7 +2,7 @@
 
 # Bytewarden
 
-Bytewarden is an independent GPLv3 fork of Bitwarden's open-source browser extension.
+Bytewarden is an independent GPLv3 fork of Bitwarden's open-source browser extension, focusing on compatibility with self-hosted backends of [Vaultwarden](https://github.com/dani-garcia/vaultwarden).
 
 ## Develop and build
 
